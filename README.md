@@ -5,10 +5,12 @@
 [![Sorry](https://img.shields.io/badge/sorry-0-brightgreen)](#kernel-axiom-audit--provenance)
 [![License: MIT](https://img.shields.io/badge/Code_License-MIT-green.svg)](LICENSE)
 [![Manuscript: CC BY 4.0](https://img.shields.io/badge/Paper_License-CC_BY_4.0-lightgrey.svg)](paper/sigmoid_vanishing_derivatives.pdf)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25658545.svg)](https://doi.org/10.5281/zenodo.25658545)
 
 - **Author**: Wenhan Xie (Independent Researcher, Langfang, Hebei 065600, China; `xiewenhan228@gmail.com`; ORCID: `0009-0003-1037-3361`)
 - **Toolchain**: `leanprover/lean4:v4.37.1` (`Lake 5.0.0`, 100% self-contained in core `Init`, zero Mathlib or third-party dependencies)
 - **Repository**: `https://github.com/xiewenhan228-create/sigmoid-vanishing-lean4`
+- **Zenodo DOI**: [`10.5281/zenodo.25658545`](https://doi.org/10.5281/zenodo.25658545)
 - **Manuscript**: [`paper/sigmoid_vanishing_derivatives.pdf`](paper/sigmoid_vanishing_derivatives.pdf) (`pdfLaTeX` source in [`paper/main.tex`](paper/main.tex))
 
 ---

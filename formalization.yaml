@@ -56,7 +56,7 @@ sources:
   - title: "Vanishing Derivatives of Mixed-Logit Shares and Sigmoid Polynomials: Infinite Families, Bounded Resolution, Eulerian Irreducibility Reduction, and Lean 4 Formalization"
     authors:
       - "Wenhan Xie"
-    id: "https://github.com/xiewenhan228-create/sigmoid-vanishing-lean4"
+    id: "https://doi.org/10.5281/zenodo.25658545"
     type: "paper"
     location: "Accompanying manuscript paper/main.tex in this repository (Theorems 1.1-1.9, Propositions 2.1, 4.1, and 5.2, and Lemmas 3.1, 3.2, 5.1, and 6.1)"
     relationship: "formalizes"
