@@ -1,0 +1,11 @@
+/.lake
+/build
+*.olean
+*.ilean
+*.trace
+*.hash
+__pycache__/
+*.aux
+*.log
+*.out
+*.toc

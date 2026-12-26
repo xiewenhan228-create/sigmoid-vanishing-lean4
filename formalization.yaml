@@ -1,0 +1,274 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Vanishing Derivatives of Mixed-Logit Shares and Sigmoid Polynomials: Infinite Families, Bounded Resolution, and Eulerian Irreducibility Reduction"
+  description: >-
+    Dependency-free Lean 4 (v4.37.1, importing only core Init) formalization
+    proving eight unconditional theorems on the Bajari-Fox-Kim-Ryan Mixed-Logit /
+    Sigmoid Vanishing-Derivatives Conjecture for P_0(X) = X,
+    P_(n+1)(X) = X*(1 - X)*P_n'(X), together with one conditional global unique
+    vanishing-order theorem across all m, n >= 1 explicitly parameterized by
+    ChEulerianHalfIrredSpec (the open Frobenius-Carlitz-Heidrich half-degree
+    Eulerian Q-irreducibility hypothesis for W_n, n >= 3). Because Challenge.lean
+    quantifies polymorphically over any strictly linearly ordered commutative ring
+    (R, S : ChOrderedRingSpec R) without importing Real, seven unconditional
+    theorems hold over every ChOrderedRingSpec R and Theorem 3 takes the standard
+    polynomial Rolle property ChPolyRolleSpec S (which holds unconditionally on
+    R = Real). Specifically, in pure core Lean 4 (zero sorry, zero
+    Lean.ofReduceBool), we prove: (1) exact factorization P_n(X) = X*(1 - X)*Q_n(X)
+    and half-degree symmetric reduction Q_(2k+1)(X) = W_(2k+1)(X*(1 - X)),
+    Q_(2k)(X) = (1 - 2*X)*W_(2k)(X*(1 - X)), alongside the internal classical
+    Eulerian polynomial bridge (Theorem 1); (2) complete absence of rational zeros
+    of P_n on (0, 1) \ {1/2} for all n >= 1 (Theorem 2); (3) consecutive-order
+    non-coincidence P_m(x) = 0 -> P_(m+1)(x) != 0 across all m >= 1 under
+    ChPolyRolleSpec S (Theorem 3); (4) general Fermat-periodicity root
+    non-coincidence for n in {1 + q*(p - 1), 2 + q*(p - 1)} against all 1 <= m < p
+    for odd primes p (Theorem 4); (5) Reverse Eisenstein Q-irreducibility of W_p
+    and W_(p+1) and universal root non-coincidence for all prime orders n = p and
+    all prime-plus-one orders n = p + 1 against every lower order m (Theorems 5
+    and 6); (6) exact 2-adic De Wannemacker valuation v_2(F(2^r, m)) = m - 1,
+    mod-4 odd-part sign law, Standard Eisenstein Q-irreducibility of E_r(w)
+    (W_(2^r)(s) = E_r(1 - 4*s)) at p = 2, and universal root non-coincidence for
+    all power-of-two orders n = 2^r against every 1 <= m < 2^r (Theorem 7); and
+    (7) pure-kernel rfl-certified finite-field Rabin F_p-irreducibility for all
+    15 remaining composite orders n <= 40, resolving all pairs 1 <= m, n <= 40
+    (Theorem 8). Under ChEulerianHalfIrredSpec, Theorem 9 establishes global root
+    uniqueness m = n across all m, n >= 1.
+  authors:
+    - "Wenhan Xie"
+  license: "MIT"
+  responsible_maintainers:
+    - "Wenhan Xie"
+
+classification:
+  arxiv:
+    - "math.NT"
+    - "econ.EM"
+  msc2020:
+    - "11C08"
+    - "11B73"
+    - "11B68"
+    - "62P20"
+    - "68V20"
+
+sources:
+  - title: "Vanishing Derivatives of Mixed-Logit Shares and Sigmoid Polynomials: Infinite Families, Bounded Resolution, Eulerian Irreducibility Reduction, and Lean 4 Formalization"
+    authors:
+      - "Wenhan Xie"
+    id: "https://github.com/xiewenhan228-create/sigmoid-vanishing-lean4"
+    type: "paper"
+    location: "Accompanying manuscript paper/main.tex in this repository (Theorems 1.1-1.9, Propositions 2.1, 4.1, and 5.2, and Lemmas 3.1, 3.2, 5.1, and 6.1)"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    author_endorsement: "participated"
+  - title: "The Random Coefficients Logit Model Is Identified"
+    authors:
+      - "Patrick Bajari"
+      - "Jeremy T. Fox"
+      - "Kyoo Il Kim"
+      - "Stephen P. Ryan"
+    id: "https://hdl.handle.net/1721.1/101264"
+    type: "paper"
+    location: "September 2010 author manuscript (MIT DSpace), Appendix A.3, equation (15), footnote 16, p. 18 (Mixed-Logit Vanishing-Derivatives Conjecture)"
+    relationship: "extends"
+    note: >-
+      Formulated the Mixed-Logit Vanishing-Derivatives Conjecture asking whether
+      two distinct higher derivatives of the logistic choice probability at zero
+      can vanish simultaneously for A > 1 (x in (0, 1/2)). Resolved here
+      unconditionally for all prime orders n = p, all prime-plus-one orders
+      n = p + 1, all power-of-two orders n = 2^r, all consecutive orders
+      (m, m + 1) on Rolle ordered rings, all Fermat-periodic pairs, and all
+      bounded orders 1 <= m, n <= 40, and reduced globally across all m, n >= 1
+      to ChEulerianHalfIrredSpec.
+    author_endorsement: "not-contacted"
+  - title: "Google DeepMind formal-conjectures: MixedLogitVanishingDerivatives"
+    authors:
+      - "Google DeepMind Formal Conjectures Contributors"
+    id: "https://github.com/google-deepmind/formal-conjectures"
+    type: "website"
+    location: "FormalConjectures/Paper/MixedLogitVanishingDerivatives.lean (unique_vanishing_order)"
+    relationship: "extends"
+    note: >-
+      Recorded the polynomial recurrence formulation sigmoidDerivPoly and the open
+      conjecture unique_vanishing_order on (0, 1/2).
+    author_endorsement: "not-contacted"
+  - title: "Über die Bernoullischen Zahlen und die Eulerschen Polynome"
+    authors:
+      - "Georg Frobenius"
+    id: "https://zbmath.org/41.0298.01"
+    type: "paper"
+    location: "Sitzungsberichte der Königlich Preußischen Akademie der Wissenschaften zu Berlin (1910), 809-847"
+    relationship: "background"
+    note: >-
+      Introduced classical symmetry decompositions of Eulerian polynomials
+      underlying the half-degree symmetric factor W_n(s) and the open
+      Q-irreducibility hypothesis isolated in ChEulerianHalfIrredSpec.
+    author_endorsement: "not-contacted"
+  - title: "On the factorization of Eulerian polynomials"
+    authors:
+      - "Arno R. Heidrich"
+    id: "https://doi.org/10.1016/0022-314X(84)90050-7"
+    type: "paper"
+    location: "Journal of Number Theory 18 (1984), no. 2, 157-168"
+    relationship: "background"
+    note: >-
+      Studied the Q-factorization and irreducibility of reduced symmetric
+      Eulerian factors; provides background for the open global hypothesis
+      ChEulerianHalfIrredSpec parameterizing Theorem 9.
+    author_endorsement: "not-contacted"
+  - title: "On 2-adic orders of Stirling numbers of the second kind"
+    authors:
+      - "Stefan De Wannemacker"
+    id: "https://zbmath.org/1086.11012"
+    type: "paper"
+    location: "Integers 5 (2005), Paper A21, Theorem 2"
+    relationship: "background"
+    note: >-
+      Established 2-adic valuations of S(2^r, m), extended and proved from first
+      principles in TwoPower.lean with an exact mod-4 odd-part sign law to prove
+      Standard Eisenstein irreducibility of E_r(w) and Theorem 7 unconditionally.
+    author_endorsement: "not-contacted"
+
+related_formalizations:
+  - id: "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-25-000208&version=1"
+    relationship: "other"
+    note: >-
+      Companion dependency-free Lean 4 (v4.37.1) formalization of Terai's
+      conjecture for primitive Pythagorean triples with c ≡ 5 (mod 8) by Wenhan
+      Xie (PALOMAR-2026-12-25-000208, Zenodo DOI 10.5281/zenodo.25637528,
+      hexagon:2612.07743).
+  - id: "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-24-000233&version=1"
+    relationship: "other"
+    note: >-
+      Companion dependency-free Lean 4 (v4.37.1) formalization of the generalized
+      signed Catalan equation over Z[i] by Wenhan Xie (PALOMAR-2026-12-24-000233,
+      Zenodo DOI 10.5281/zenodo.25608569, hexagon:2612.07282).
+  - id: "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-22-000093&version=2"
+    relationship: "other"
+    note: >-
+      Companion dependency-free Lean 4 (v4.37.1) formalization of the generalized
+      signed Catalan equation over Z[zeta_3] by Wenhan Xie
+      (PALOMAR-2026-12-22-000093 version 2, Zenodo DOI 10.5281/zenodo.25600132,
+      hexagon:2612.05561).
+
+status:
+  scope: >-
+    Eight theorems in Challenge.lean and Solution.lean are proved without any
+    open mathematical conjecture in pure core Lean 4 (11,946 lines across 12
+    modules, zero sorry, zero Lean.ofReduceBool, using only propext, Quot.sound,
+    and Classical.choice): Theorems 1, 2, 4, 5, 6, 7, and 8 hold unconditionally
+    over every strictly linearly ordered commutative ring (R, S : ChOrderedRingSpec
+    R), while Theorem 3 (consecutive-order non-coincidence) holds unconditionally
+    over every ordered commutative ring satisfying the classical polynomial Rolle
+    property ChPolyRolleSpec S (including R = Real). Theorem 9 (global unique
+    vanishing-order theorem across all m, n >= 1) is proved in pure core Lean 4
+    as an explicit conditional implication from ChEulerianHalfIrredSpec (the open
+    Frobenius-Carlitz-Heidrich half-degree Eulerian Q-irreducibility conjecture).
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - "propext"
+    - "Quot.sound"
+    - "Classical.choice"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "Google Gemini"
+      framework: "OpenBot"
+      tool_setup: "Human-directed AI-assisted Lean 4 proof authoring under Lean v4.37.1 module system and independent Python exact/high-precision verification"
+      cost:
+        wall_time: "not tracked"
+        spend_usd: "not tracked"
+        hardware: "local Windows machine"
+      prompting_notes: "Pure-Init polynomial algebra, Reverse/Standard Eisenstein criteria, 2-adic Stirling valuation and mod-4 sign law, Rabin finite-field irreducibility certificates, and explicit isolation of ChEulerianHalfIrredSpec"
+  spend_usd: "not tracked"
+  notes: >-
+    AI assistance was used under direct human direction and supervision for
+    coding the dependency-free Lean 4 modules, the auxiliary Python verification
+    script, and manuscript language polishing. Through direct author verification
+    performed independently of LLM-assisted drafting, all parts of this
+    contribution—including every mathematical definition, deductive argument,
+    explicit interface specification (ChPolyRolleSpec and ChEulerianHalfIrredSpec),
+    theorem statement, verification script, and manuscript paragraph—have been
+    checked, verified, and completely understood line-by-line by the human author
+    and maintainer (Wenhan Xie), who assumes full and sole scholarly
+    responsibility.
+
+fidelity:
+  divergences: >-
+    Exact 1-to-1 semantic match with Theorems 1.1-1.9 of the accompanying
+    manuscript (paper/main.tex) and with DeepMind formal-conjectures
+    MixedLogitVanishingDerivatives.sigmoidDerivPoly. Because Challenge.lean
+    imports only core Init (which does not define Real), root evaluation is
+    stated polymorphically over any strictly linearly ordered commutative ring
+    (ChOrderedRingSpec R, specializing directly to R = Real), with Theorem 3
+    taking standard polynomial Rolle's property ChPolyRolleSpec S and Theorem 9
+    taking the open conjecture ChEulerianHalfIrredSpec. Challenge.lean uses
+    purely equational arithmetic with zero division, modulo, or natural-number
+    subtraction.
+
+review:
+  status: "author-verified"
+  notes: >-
+    Complete line-by-line human checking and understanding by Wenhan Xie of all
+    top-level definitions (chSigmoidDerivPoly, chCorePoly, chHalfSigmoidPoly,
+    ChIrreducibleQ, ChOrderedRingSpec, ChInOpenZeroHalf, ChPolyRolleSpec,
+    ChEulerianHalfIrredSpec), all nine Challenge/Solution theorems, all seven
+    internal Lean 4 proof modules, and all manuscript proofs in paper/main.tex,
+    supplemented by AuditAxioms.lean, leanchecker --fresh Solution, and
+    verification/verify_sigmoid_vanishing.py.
+
+alignment:
+  namespace: "SigmoidVanishingChallenge"
+  statements:
+    - source: "Theorem 1.1 (Boundary factorization and half-degree symmetric reduction)"
+      lean: "SigmoidVanishingChallenge.chal_thm1_half_degree_reduction"
+      module: "Challenge"
+      status: "proved"
+      note: "Unconditional proof of P_n(X) = X(1-X)Q_n(X) and reduction to W_n(X(1-X))"
+    - source: "Theorem 1.2 (Universal absence of rational zeros on (0, 1) \\ {1/2})"
+      lean: "SigmoidVanishingChallenge.chal_thm2_no_rational_zeros"
+      module: "Challenge"
+      status: "proved"
+      note: "Unconditional proof across all n >= 1 over every ChOrderedRingSpec R"
+    - source: "Theorem 1.3 (Consecutive-order non-coincidence via Rolle simplicity)"
+      lean: "SigmoidVanishingChallenge.chal_thm3_consecutive_order_non_coincidence"
+      module: "Challenge"
+      status: "proved"
+      note: "Unconditional proof on R = Real, parameterized polymorphically by standard Rolle property ChPolyRolleSpec S"
+    - source: "Theorem 1.4 (General Fermat-periodicity root non-coincidence)"
+      lean: "SigmoidVanishingChallenge.chal_thm4_fermat_periodicity_non_coincidence"
+      module: "Challenge"
+      status: "proved"
+      note: "Unconditional proof for n = 1 + q(p-1) or 2 + q(p-1) against 1 <= m < p"
+    - source: "Theorem 1.5 (Prime-order universal root non-coincidence)"
+      lean: "SigmoidVanishingChallenge.chal_thm5_prime_order_non_coincidence"
+      module: "Challenge"
+      status: "proved"
+      note: "Unconditional proof for all prime orders n = p against all 1 <= m < p"
+    - source: "Theorem 1.6 (Prime-plus-one-order universal root non-coincidence)"
+      lean: "SigmoidVanishingChallenge.chal_thm6_prime_plus_one_order_non_coincidence"
+      module: "Challenge"
+      status: "proved"
+      note: "Unconditional proof for all n = p + 1 (p odd prime) against all 1 <= m < p + 1"
+    - source: "Theorem 1.7 (Power-of-two-order universal root non-coincidence)"
+      lean: "SigmoidVanishingChallenge.chal_thm7_power_of_two_order_non_coincidence"
+      module: "Challenge"
+      status: "proved"
+      note: "Unconditional proof for all n = 2^r against all 1 <= m < 2^r via 2-adic Stirling valuation and mod-4 sign law"
+    - source: "Theorem 1.8 (Complete bounded resolution for all 1 <= m, n <= 40)"
+      lean: "SigmoidVanishingChallenge.chal_thm8_bounded_order_non_coincidence_le_40"
+      module: "Challenge"
+      status: "proved"
+      note: "Unconditional proof across all 780 distinct order pairs 1 <= m < n <= 40 via pure-kernel rfl Rabin F_p certificates"
+    - source: "Theorem 1.9 (Global conditional unique vanishing-order theorem)"
+      lean: "SigmoidVanishingChallenge.chal_thm9_global_conditional_unique_vanishing_order"
+      module: "Challenge"
+      status: "proved"
+      note: "Conditional pure-kernel proof across all m, n >= 1 explicitly parameterized by open conjecture ChEulerianHalfIrredSpec"
+
+acknowledgements: >-
+  Built purely on core Lean 4 (v4.37.1) without external library dependencies.

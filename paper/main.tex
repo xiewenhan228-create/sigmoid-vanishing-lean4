@@ -1,0 +1,556 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{lmodern}
+\fi
+
+\usepackage[margin=0.97in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\PassOptionsToPackage{hyphens}{url}
+\usepackage[hidelinks]{hyperref}
+\emergencystretch=3.5em
+
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\F}{\mathbb{F}}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+% === Author & Repository Metadata Macros ===
+\newcommand{\PaperAuthor}{Wenhan Xie}
+\newcommand{\PaperAffiliation}{Independent Researcher, Langfang, Hebei 065600, China}
+\newcommand{\PaperEmail}{xiewenhan228@gmail.com}
+\newcommand{\PaperORCID}{0009-0003-1037-3361}
+\newcommand{\RepoURL}{https://github.com/xiewenhan228-create/sigmoid-vanishing-lean4}
+
+\title{\textbf{Vanishing Derivatives of Mixed-Logit Shares and Sigmoid Polynomials:\\
+Infinite Families, Bounded Resolution, Eulerian Irreducibility Reduction, and Lean~4 Formalization}}
+
+\author{\PaperAuthor\\
+\small \PaperAffiliation\\
+\small \texttt{\PaperEmail} \quad|\quad ORCID: \texttt{\PaperORCID}}
+
+\date{December 26, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In nonparametric identification theory for random-coefficients mixed-logit demand models, Bajari, Fox, Kim, and Ryan (2010) conjectured that for any outside-good scale $A > 1$, the logistic share function $g_A(c) = e^c/(A + e^c)$ vanishes at $c = 0$ at no more than one positive derivative order. Equivalently, defining $P_0(X) = X$ and $P_{n+1}(X) = X(1-X)P_n'(X)$ in $\Z[X]$, no $x = 1/(1+A) \in (0, 1/2)$ satisfies $P_m(x) = P_n(x) = 0$ for distinct $m, n \ge 1$. First, in dependency-free \texttt{Lean~4} (\texttt{v4.37.1}, $11{,}946$ lines across $12$ modules, core \texttt{Init} only, zero \texttt{sorry}, zero \texttt{Lean.ofReduceBool}), we prove eight unconditional theorems: (1) exact boundary-symmetric reduction $P_n(X) = X(1-X)Q_n(X)$ to half-degree polynomials $W_n(X(1-X))$ and the classical Eulerian polynomial bridge $(1-X)^{n-1}A_n(X/(X-1)) = Q_n(X)$; (2) absence of rational zeros on $(0,1)\setminus\{1/2\}$ for all $n \ge 1$; (3) consecutive-order non-coincidence $(m, m+1)$ for all $m \ge 1$ over any ordered ring satisfying polynomial Rolle's property (\texttt{ChPolyRolleSpec}, holding unconditionally on $\R$); (4--6) Fermat-periodicity families and Reverse Eisenstein $\Q$-irreducibility resolving all prime orders $n = p$ and all prime-plus-one orders $n = p+1$; (7) exact $2$-adic valuation $v_2(m!\,S(2^r,m)) = m-1$, odd-part modulo-$4$ sign law, and Standard Eisenstein $\Q$-irreducibility of $E_r(w)$ ($W_{2^r}(s) = E_r(1-4s)$) at $p = 2$, resolving all power-of-two orders $n = 2^r$; and (8) pure-kernel \texttt{rfl} Rabin $\F_p$-irreducibility certificates resolving all pairs $1 \le m, n \le 40$ ($780$ order pairs; verified computationally to $n \le 80$). Second, isolating the Frobenius--Carlitz--Heidrich half-degree Eulerian $\Q$-irreducibility conjecture as \texttt{ChEulerianHalfIrredSpec}, Theorem~9 proves $m = n$ globally across all $m, n \ge 1$.
+
+\medskip\noindent
+\textbf{2020 Mathematics Subject Classification:} Primary 11C08; Secondary 11B73, 11B68, 62P20, 68V20.\par\noindent
+\textbf{Keywords:} mixed-logit identification, sigmoid derivative polynomials, Eulerian polynomials, Stirling numbers of the second kind, Eisenstein irreducibility criterion, Lean~4 formalization.\par\noindent
+\textbf{Formalization Archive:} \expandafter\url\expandafter{\RepoURL}.
+\end{abstract}
+
+\section{Introduction and Statement of Main Results}\label{sec:intro}
+
+Random-coefficients mixed-logit models are workhorse tools of modern empirical economics and discrete-choice demand estimation \cite{McFaddenTrain2000,BajariFoxKimRyan2012}. In studying nonparametric identification of random-coefficients logit share distributions from higher-order local derivatives, Bajari, Fox, Kim, and Ryan \cite[Appendix~A.3, eq.~(15), footnote~16, p.~18]{BajariFoxKimRyan2010} investigated the Taylor coefficients at $c = 0$ of the shifted logistic choice probability
+\begin{equation}\label{eq:logistic-share}
+  g_A(c) := \frac{e^c}{A + e^c} = \sigma(c - \log A), \qquad \sigma(t) := \frac{1}{1 + e^{-t}},
+\end{equation}
+where $A > 1$ denotes the aggregate exponential weight of rival alternatives after normalizing the reference inside good. Repeated differentiation via $\sigma'(t) = \sigma(t)(1 - \sigma(t))$ yields
+\begin{equation}\label{eq:deriv-eval}
+  g_A^{(n)}(0) = P_n\!\left(\frac{1}{1 + A}\right) \qquad (n \ge 0),
+\end{equation}
+where the integer \emph{sigmoid derivative polynomials} $(P_n(X))_{n \ge 0} \subset \Z[X]$ are defined recursively by
+\begin{equation}\label{eq:Pn-rec}
+  P_0(X) = X, \qquad P_{n+1}(X) = X(1 - X)\,P_n'(X) \quad (n \ge 0).
+\end{equation}
+Under the bijection $x = 1/(1 + A)$ between $A \in (1, \infty)$ and $x \in (0, 1/2)$, Bajari, Fox, Kim, and Ryan formulated the following open problem, recently formalized as an open benchmark conjecture in the \emph{Formal Conjectures} repository (\texttt{MixedLogit\allowbreak Vanishing\allowbreak Derivatives.\allowbreak unique\_\allowbreak vanishing\_\allowbreak order}) \cite{FormalConjectures2026}:
+
+\begin{quote}\small
+\textbf{Mixed-Logit / Sigmoid Vanishing-Derivatives Conjecture \textup{(\cite{BajariFoxKimRyan2010,FormalConjectures2026})}:}
+\emph{For every real $x \in (0, 1/2)$ and all positive integers $m, n \ge 1$, if $P_m(x) = 0$ and $P_n(x) = 0$, then $m = n$.}
+\end{quote}
+
+Note that the midpoint $x = 1/2$ ($A = 1$) must be excluded because $P_{2k}(1/2) = 0$ for every $k \ge 1$. Despite the elementary appearance of recurrence~\eqref{eq:Pn-rec}, no infinite order family of this conjecture had previously been settled in the econometrics or formal-mathematics literature.
+
+The purpose of this paper is twofold. First, we uncover the exact algebraic structure hidden inside~\eqref{eq:Pn-rec}: after stripping the boundary factors $X(1-X)$ and folding around the symmetry axis $X = 1/2$ via $s = X(1-X) \in (0, 1/4)$, the polynomials $P_n(X)$ transform bijectively into the classical \emph{Eulerian polynomials} $A_n(u)$ studied by Frobenius \cite{Frobenius1910}, Carlitz \cite{Carlitz1959}, and Heidrich \cite{Heidrich1984}, reducing vanishing on $(0, 1/2)$ to a sequence of integer polynomials $W_n(s) \in \Z[s]$ of half degree $d_n := \lfloor (n-1)/2 \rfloor$ with constant term $W_n(0) = 1$. Using this reduction, $p$-adic congruence periodicity of Stirling power sums, $2$-adic valuation and modulo-$4$ sign analysis of ordered surjection numbers \cite{DeWannemacker2005}, and certified finite-field Rabin irreducibility tests \cite{Rabin1980}, we prove \textbf{eight unconditional theorems} settling four infinite families ($n = p$, $n = p + 1$, $n = 2^r$, consecutive orders $(m, m + 1)$, plus arithmetic-progression Fermat families and universal absence of rational zeros) as well as all bounded order pairs $1 \le m, n \le 40$ ($780$ distinct pairs, extended computationally to $1 \le m, n \le 80$). Second, we show that ruling out common roots across \emph{arbitrary} unrestricted composite orders $m, n \ge 1$ reduces cleanly to the century-old open Frobenius--Carlitz--Heidrich problem on the $\Q$-irreducibility of the reduced symmetric Eulerian factor $W_n(s)$ ($n \ge 3$), which we isolate as an explicit proposition-valued hypothesis \texttt{ChEulerianHalfIrredSpec} in Theorem~\ref{thm:global}.
+
+All nine main theorems are mechanically verified from first principles in $11{,}946$ lines of dependency-free \texttt{Lean~4} (\texttt{v4.37.1}) \cite{Lean4} importing \emph{only} core \texttt{Init}, using zero custom axioms and zero compiler-trust axioms (\texttt{Lean.ofReduceBool} or \texttt{Lean.trustCompiler}). Because core \texttt{Init} does not define the Cauchy/Dedekind real field $\R$, our formal specification \texttt{Challenge.lean} states root non-coincidence polymorphically over an arbitrary strictly linearly ordered commutative ring $(R, S)$ (\texttt{ChOrderedRingSpec\,$R$}), encoding $x \in (0, 1/2)$ purely equationally as $0 < x \land x + x < 1$ (\texttt{ChInOpenZeroHalf\,$S$\,$x$}). Remarkably, seven of our eight unconditional theorems (Theorems~\ref{thm:half-deg}, \ref{thm:no-rat}, and \ref{thm:fermat-per}--\ref{thm:bounded-40}) hold over \emph{every} strictly linearly ordered commutative ring $(R, S)$ via integer Bézout elimination without requiring order completeness, whereas Theorem~\ref{thm:consecutive} (consecutive orders) takes only the classical polynomial Rolle property \texttt{ChPolyRolleSpec\,$S$} (which holds unconditionally on $R = \R$ and every real closed field):
+\begin{quote}\small
+\textbf{Interface \texttt{ChPolyRolleSpec\,$S$} \textup{(standard Rolle's theorem on $\R$)}:}
+\emph{For every $P \in \Z[X]$ and $a, b \in R$ with $a < b$ and $P(a) = P(b) = 0$, there exists $c \in R$ such that $a < c < b$ and $P'(c) = 0$.}
+\end{quote}
+By contrast, for global unrestricted composite orders in Theorem~\ref{thm:global}, we isolate the genuinely open number-theoretic conjecture \cite{Frobenius1910,Carlitz1959,Heidrich1984} as \texttt{ChEulerianHalfIrredSpec}:
+\begin{quote}\small
+\textbf{Open Hypothesis \texttt{ChEulerianHalfIrredSpec} \textup{(Frobenius--Carlitz--Heidrich Eulerian irreducibility conjecture)}:}
+\emph{For every integer $n \ge 3$, the half-degree symmetric polynomial $W_n(s) \in \Z[s]$ is irreducible over $\Q$.}
+\end{quote}
+
+We now state our nine benchmark theorems in exact one-to-one correspondence with \texttt{Challenge.lean} and \texttt{Solution.lean}. Define the core polynomials $(Q_n(X))_{n \ge 1} \subset \Z[X]$ by $Q_1(X) = 1$ and
+\begin{equation}\label{eq:Qn-rec}
+  Q_{n+1}(X) = (1 - 2X)\,Q_n(X) + X(1 - X)\,Q_n'(X) \qquad (n \ge 1),
+\end{equation}
+and define the half-degree symmetric polynomials $(W_n(s))_{n \ge 1} \subset \Z[s]$ recursively by $W_1(s) = 1$ and
+\begin{equation}\label{eq:Wn-rec}
+  W_{n+1}(s) =
+  \begin{cases}
+    \dfrac{d}{ds}\bigl(s\,W_n(s)\bigr), & \text{if $n$ is odd},\\[6pt]
+    (1 - 6s)\,W_n(s) + s(1 - 4s)\,W_n'(s), & \text{if $n$ is even}.
+  \end{cases}
+\end{equation}
+For instance, $W_1(s) = W_2(s) = 1$, $W_3(s) = 1 - 6s$, $W_4(s) = 1 - 12s$, $W_5(s) = 1 - 30s + 120s^2$, $W_6(s) = 1 - 60s + 360s^2$, $W_7(s) = 1 - 126s + 1680s^2 - 5040s^3$, and $W_8(s) = 1 - 252s + 5040s^2 - 20160s^3$.
+
+\begin{theorem}[Boundary factorization and half-degree symmetric reduction]\label{thm:half-deg}
+\textup{(Unconditional; formalized as \texttt{chal\_thm1\_\allowbreak half\_\allowbreak degree\_\allowbreak reduction}.)}
+For every integer $n \ge 1$,
+\begin{equation}\label{eq:Pn-Qn-Wn}
+  P_n(X) = X(1 - X)\,Q_n(X), \qquad
+  Q_n(X) =
+  \begin{cases}
+    W_n\bigl(X(1 - X)\bigr), & \text{if $n$ is odd},\\
+    (1 - 2X)\,W_n\bigl(X(1 - X)\bigr), & \text{if $n$ is even}.
+  \end{cases}
+\end{equation}
+Moreover, if $A_n(u) = \sum_{j=0}^{n-1} \genfrac{\langle}{\rangle}{0pt}{}{n}{j} u^j$ denotes the classical Eulerian polynomial ($A_1(u) = 1$, $A_{n+1}(u) = (1 + n u)A_n(u) + u(1 - u)A_n'(u)$), then $(1 - X)^{n-1} A_n(X/(X - 1)) = Q_n(X)$, that is, $\sum_{j=0}^{n-1} \genfrac{\langle}{\rangle}{0pt}{}{n}{j} (-X)^j (1 - X)^{n-1-j} = Q_n(X)$ in $\Z[X]$.
+\end{theorem}
+
+\begin{theorem}[Universal absence of rational zeros]\label{thm:no-rat}
+\textup{(Unconditional; formalized as \texttt{chal\_thm2\_\allowbreak no\_\allowbreak rational\_\allowbreak zeros}.)}
+Let $(R, S)$ be any strictly linearly ordered commutative ring. For every order $n \ge 1$, every pair of coprime integers $1 \le a < b$ with $2a \ne b$, and every $x \in R$ satisfying $bx = a$, one has $P_n(x) \ne 0$. In particular, $P_n$ has no rational root anywhere in $(0, 1) \setminus \{1/2\}$ (and hence none in $(0, 1/2)$).
+\end{theorem}
+
+\begin{theorem}[Consecutive-order non-coincidence via Rolle simplicity]\label{thm:consecutive}
+\textup{(Unconditional on $\R$; formalized over any ordered ring satisfying \texttt{ChPolyRolleSpec\,$S$} as \texttt{chal\_thm3\_\allowbreak consecutive\_\allowbreak order\_\allowbreak non\_\allowbreak coincidence}.)}
+Let $(R, S)$ be any strictly linearly ordered commutative ring satisfying \texttt{ChPolyRolleSpec\,$S$}. For every integer $m \ge 1$ and every $x \in R$ with $0 < x$ and $2x < 1$, if $P_m(x) = 0$, then $P_{m+1}(x) \ne 0$.
+\end{theorem}
+
+\begin{theorem}[Fermat-periodicity infinite non-coincidence family]\label{thm:fermat-per}
+\textup{(Unconditional; formalized as \texttt{chal\_thm4\_\allowbreak fermat\_\allowbreak periodicity\_\allowbreak non\_\allowbreak coincidence}.)}
+Let $(R, S)$ be any strictly linearly ordered commutative ring, let $p$ be an odd prime, and let $q \ge 1$ and $1 \le m < p$. If $n \in \{1 + q(p - 1),\, 2 + q(p - 1)\}$, then for every $x \in R$ with $0 < x$ and $2x < 1$, $P_m(x) = 0$ implies $P_n(x) \ne 0$.
+\end{theorem}
+
+\begin{theorem}[Universal root non-coincidence for prime orders $n = p$]\label{thm:prime-order}
+\textup{(Unconditional; formalized as \texttt{chal\_thm5\_\allowbreak prime\_\allowbreak order\_\allowbreak non\_\allowbreak coincidence}.)}
+For every prime $p \ge 3$, $W_p(s)$ is irreducible over $\Q$. Consequently, over every strictly linearly ordered commutative ring $(R, S)$, for every prime $p$ and every integer $1 \le m < p$, any $x \in R$ with $0 < x$, $2x < 1$, and $P_m(x) = 0$ satisfies $P_p(x) \ne 0$.
+\end{theorem}
+
+\begin{theorem}[Universal root non-coincidence for prime-plus-one orders $n = p + 1$]\label{thm:prime-plus-one}
+\textup{(Unconditional; formalized as \texttt{chal\_thm6\_\allowbreak prime\_\allowbreak plus\_\allowbreak one\_\allowbreak order\_\allowbreak non\_\allowbreak coincidence}.)}
+For every odd prime $p$, $W_{p+1}(s)$ is irreducible over $\Q$. Consequently, over every strictly linearly ordered commutative ring $(R, S)$, for every odd prime $p$ and every integer $1 \le m < p + 1$, any $x \in R$ with $0 < x$, $2x < 1$, and $P_m(x) = 0$ satisfies $P_{p+1}(x) \ne 0$.
+\end{theorem}
+
+\begin{theorem}[Universal root non-coincidence for power-of-two orders $n = 2^r$]\label{thm:two-power}
+\textup{(Unconditional; formalized as \texttt{chal\_thm7\_\allowbreak power\_\allowbreak of\_\allowbreak two\_\allowbreak order\_\allowbreak non\_\allowbreak coincidence}.)}
+For every integer $r \ge 2$, there exists a unique polynomial $E_r(w) \in \Z[w]$ of degree $d = 2^{r-1} - 1$ such that $W_{2^r}(s) = E_r(1 - 4s)$, whose leading coefficient is odd, all lower coefficients are even, and $E_r(0) \equiv 2 \pmod{4}$; hence $E_r(w)$ and $W_{2^r}(s)$ are irreducible over $\Q$. Consequently, over every strictly linearly ordered commutative ring $(R, S)$, for every $r \ge 1$ and every $1 \le m < 2^r$, any $x \in R$ with $0 < x$, $2x < 1$, and $P_m(x) = 0$ satisfies $P_{2^r}(x) \ne 0$.
+\end{theorem}
+
+\begin{theorem}[Complete unconditional resolution for bounded orders $1 \le m, n \le 40$]\label{thm:bounded-40}
+\textup{(Unconditional; formalized as \texttt{chal\_thm8\_\allowbreak bounded\_\allowbreak order\_\allowbreak non\_\allowbreak coincidence\_\allowbreak le\_40}.)}
+For every integer $3 \le n \le 40$, $W_n(s)$ is irreducible over $\Q$. Consequently, over every strictly linearly ordered commutative ring $(R, S)$, for all integers $1 \le m, n \le 40$ and every $x \in R$ with $0 < x$ and $2x < 1$, if $P_m(x) = 0$ and $P_n(x) = 0$, then $m = n$.
+\end{theorem}
+
+\begin{theorem}[Global conditional unique vanishing-order theorem]\label{thm:global}
+\textup{(Conditional on \texttt{ChEulerianHalfIrredSpec}; formalized as \texttt{chal\_thm9\_\allowbreak global\_\allowbreak conditional\_\allowbreak unique\_\allowbreak vanishing\_\allowbreak order}.)}
+Assume \texttt{ChEulerianHalfIrredSpec}. Then over every strictly linearly ordered commutative ring $(R, S)$, for all positive integers $m, n \ge 1$ and every $x \in R$ with $0 < x$ and $2x < 1$, $P_m(x) = 0$ and $P_n(x) = 0$ imply $m = n$.
+\end{theorem}
+
+The remainder of the paper is organized as follows. Section~\ref{sec:stirling-eulerian} establishes the ordered-surjection (Stirling) expansion of $Q_n(X)$, reflection symmetry, the half-degree reduction $W_n(s)$, the Eulerian bridge (Theorem~\ref{thm:half-deg}), and Theorem~\ref{thm:no-rat}. Section~\ref{sec:rolle-gauss} develops monic Horner root splitting for Theorem~\ref{thm:consecutive} and self-contained Gauss primitive factorization, Eisenstein criteria, and pseudo-remainder Bézout elimination. Section~\ref{sec:fermat} proves Fermat periodicity modulo $p$ and Theorems~\ref{thm:fermat-per}--\ref{thm:prime-plus-one}. Section~\ref{sec:two-power} proves the exact $2$-adic valuation and modulo-$4$ odd-part sign law for $F(2^r, m) = m!\,S(2^r, m)$ and establishes Theorem~\ref{thm:two-power}. Section~\ref{sec:rabin} formalizes the finite-field quotient permutation lemma, presents the $15$ pure-kernel Rabin $\F_p$-irreducibility certificates proving Theorem~\ref{thm:bounded-40}, and derives Theorem~\ref{thm:global}. Section~\ref{sec:lean} documents the dependency-free \texttt{Lean~4} architecture and independent verification suite.
+
+\section{Stirling Expansion, Half-Degree Reduction, and Rational Zeros}\label{sec:stirling-eulerian}
+
+For integers $n \ge 0$ and $m \ge 0$, let $F(n, m) = m!\,S(n, m)$ denote the number of surjective maps from an $n$-element set onto an ordered $m$-tuple, defined recursively by $F(0, 0) = 1$, $F(0, m) = 0$ ($m \ge 1$), $F(n, 0) = 0$ ($n \ge 1$), and
+\begin{equation}\label{eq:F-rec}
+  F(n + 1, m) = m\,\bigl(F(n, m) + F(n, m - 1)\bigr) \qquad (n \ge 0,\ m \ge 1).
+\end{equation}
+In particular, $F(n, 1) = 1$ and $F(n, n) = n!$ for all $n \ge 1$, while $F(n, m) = 0$ for $m > n$.
+
+\begin{proposition}[Ordered-surjection closed form and reflection symmetry]\label{prop:surj-closed}
+For every integer $n \ge 1$, $P_n(X) = X(1 - X)\,Q_n(X)$, where $Q_n(X)$ defined by~\eqref{eq:Qn-rec} admits the explicit expansion
+\begin{equation}\label{eq:Qn-surj}
+  Q_n(X) = \sum_{k=0}^{n-1} (-1)^k F(n, k + 1)\,X^k,
+\end{equation}
+has degree $n - 1$, constant term $Q_n(0) = 1$, leading coefficient $(-1)^{n-1} n!$, and satisfies the reflection law
+\begin{equation}\label{eq:Qn-sym}
+  Q_n(1 - X) = (-1)^{n-1} Q_n(X), \qquad P_n(1 - X) = (-1)^{n+1} P_n(X).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+For $n = 1$, $P_1(X) = X(1 - X)P_0'(X) = X(1 - X) = X(1 - X)Q_1(X)$. Assuming $P_n(X) = X(1 - X)Q_n(X)$, the product rule gives $P_n'(X) = (1 - 2X)Q_n(X) + X(1 - X)Q_n'(X) = Q_{n+1}(X)$, so $P_{n+1}(X) = X(1 - X)Q_{n+1}(X)$. Substituting~\eqref{eq:Qn-surj} into the right-hand side of~\eqref{eq:Qn-rec} and equating coefficients of $X^k$ yields
+\[
+\begin{aligned}
+  (-1)^k (k + 1) F(n, k + 1) - (-1)^{k-1} (k + 1) F(n, k)
+  &= (-1)^k (k + 1)\bigl(F(n, k + 1) + F(n, k)\bigr)\\
+  &= (-1)^k F(n + 1, k + 1)
+\end{aligned}
+\]
+by~\eqref{eq:F-rec}, proving~\eqref{eq:Qn-surj} by induction. Reflection symmetry~\eqref{eq:Qn-sym} holds at $n = 1$ ($Q_1 = 1$) and propagates inductively from~\eqref{eq:Qn-rec}: replacing $X$ by $1 - X$ negates $(1 - 2X)$, preserves $X(1 - X)$, and negates the chain-rule derivative, multiplying $Q_{n+1}$ by $(-1) \cdot (-1)^{n-1} = (-1)^n$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:half-deg}]
+Set $s(X) := X(1 - X)$, so $s'(X) = 1 - 2X$ and $(1 - 2X)^2 = 1 - 4s(X)$. We verify the second half of~\eqref{eq:Pn-Qn-Wn} by induction on $n \ge 1$. At $n = 1$, $Q_1(X) = 1 = W_1(s(X))$. Suppose~\eqref{eq:Pn-Qn-Wn} holds at $n$.
+If $n = 2k + 1$ is odd, then $Q_n(X) = W_n(s(X))$, so~\eqref{eq:Qn-rec} gives
+\[
+  Q_{n+1}(X) = (1 - 2X)W_n(s) + s\cdot (1 - 2X)W_n'(s) = (1 - 2X)\bigl(W_n(s) + s W_n'(s)\bigr) = (1 - 2X)W_{n+1}(s).
+\]
+If $n = 2k$ is even, then $Q_n(X) = (1 - 2X)W_n(s)$, so $Q_n'(X) = -2W_n(s) + (1 - 2X)^2 W_n'(s)$, and~\eqref{eq:Qn-rec} together with $(1 - 2X)^2 = 1 - 4s$ yields
+\[
+\begin{aligned}
+  Q_{n+1}(X) &= (1 - 4s)W_n(s) + s\bigl(-2W_n(s) + (1 - 4s)W_n'(s)\bigr)\\
+  &= (1 - 6s)W_n(s) + s(1 - 4s)W_n'(s) = W_{n+1}(s).
+\end{aligned}
+\]
+Finally, let $B_n(X) := \sum_{j=0}^{n-1} \genfrac{\langle}{\rangle}{0pt}{}{n}{j} (-X)^j (1 - X)^{n-1-j}$. At $n = 1$, $B_1(X) = 1 = Q_1(X)$. Applying the operator $\mathcal{D}(F) := (1 - 2X)F + X(1 - X)F'$ directly to each basis term $(-X)^j(1 - X)^{n-1-j}$ produces $(j + 1)(-X)^j(1 - X)^{n-j} + (n - j)(-X)^{j+1}(1 - X)^{n-1-j}$; summing over $j$ and invoking the Eulerian recurrence $\genfrac{\langle}{\rangle}{0pt}{}{n+1}{k} = (k + 1)\genfrac{\langle}{\rangle}{0pt}{}{n}{k} + (n - k + 1)\genfrac{\langle}{\rangle}{0pt}{}{n}{k-1}$ gives $\mathcal{D}(B_n) = B_{n+1}$, whence $B_n(X) = Q_n(X)$ for all $n \ge 1$ (\texttt{SigmoidStirling.lean}).
+\end{proof}
+
+From~\eqref{eq:Wn-rec}, a routine induction shows that for $n \ge 1$, $W_n(0) = 1$, $\deg W_n = d_n = \lfloor (n - 1)/2 \rfloor$, and the top coefficient $w_{n, d_n} := [s^{d_n}] W_n(s)$ equals
+\begin{equation}\label{eq:Wn-lead}
+  w_{2k+1, k} = (-1)^k (2k + 1)!, \qquad w_{2k+2, k} = (-1)^k (k + 1)(2k + 1)! \qquad (k \ge 0).
+\end{equation}
+Over any strictly linearly ordered commutative ring $(R, S)$, if $x \in R$ satisfies $0 < x$ and $2x < 1$, then $x > 0$, $1 - x > 1 - 2x > 0$, and $1 - 2x > 0$ are all strictly positive (hence nonzero in $R$). Therefore Theorem~\ref{thm:half-deg} gives the fundamental root equivalence
+\begin{equation}\label{eq:root-equiv}
+  P_n(x) = 0 \iff Q_n(x) = 0 \iff W_n\bigl(x(1 - x)\bigr) = 0 \qquad \bigl(n \ge 1,\ 0 < x,\ 2x < 1\bigr).
+\end{equation}
+Since $W_1(s) = W_2(s) = 1 \ne 0$,~\eqref{eq:root-equiv} immediately implies $P_1(x) \ne 0$ and $P_2(x) \ne 0$, so any vanishing order on $(0, 1/2)$ satisfies $n \ge 3$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:no-rat}]
+Suppose $1 \le a < b$ with $\gcd(a, b) = 1$, $2a \ne b$, $bx = a$ in $(R, S)$, and $P_n(x) = 0$ ($n \ge 1$). Because $b \ge 2 > 0$ in $(R, S)$ and $b^2 x(1 - x) = a(b - a) > 0$, we have $x(1 - x) \ne 0$, and since $(R, S)$ is an integral domain (every strictly linearly ordered ring has no zero divisors), $Q_n(x) = 0$. Multiplying $Q_n(x) = 1 + \sum_{k=1}^{n-1} c_k x^k = 0$ by $b^{n-1}$ and using the ring homomorphism $\Z \to R$ (which is injective because $0 < 1$), we obtain the exact integer identity
+\[
+  b^{n-1} + \sum_{k=1}^{n-1} c_k a^k b^{n-1-k} = 0 \quad \text{in } \Z.
+\]
+Hence $a \mid b^{n-1}$ in $\Z$. Since $\gcd(a, b) = 1$, this forces $a = 1$. Next, by Proposition~\ref{prop:surj-closed}, $Q_n(1 - x) = \pm Q_n(x) = 0$, while $b(1 - x) = b - a$ with $1 \le b - a < b$ and $\gcd(b - a, b) = 1$. Repeating the exact same divisibility argument for $1 - x$ forces $b - a = 1$. Combining $a = 1$ and $b - a = 1$ gives $b = 2 = 2a$, contradicting $2a \ne b$.
+\end{proof}
+
+\section{Rolle Simplicity, Gauss's Lemma, and Bézout Elimination}\label{sec:rolle-gauss}
+
+\begin{proof}[Proof of Theorem~\ref{thm:consecutive}]
+Assume $(R, S)$ satisfies \texttt{ChPolyRolleSpec\,$S$}. We prove by induction on $m \ge 1$ that $P_m$ possesses $m + 1$ strictly increasing roots $0 = r_0 < r_1 < \dots < r_m = 1$ in $R$. For $m = 1$, $P_1(X) = X(1 - X)$ has roots $r_0 = 0 < r_1 = 1$. Given $0 = r_0 < r_1 < \dots < r_m = 1$ with $P_m(r_i) = 0$, applying \texttt{ChPolyRolleSpec\,$S$} on each of the $m$ intervals $(r_i, r_{i+1})$ produces $c_i \in (r_i, r_{i+1})$ with $P_m'(c_i) = 0$, whence $P_{m+1}(c_i) = c_i(1 - c_i)P_m'(c_i) = 0$. Appending the endpoints $0$ and $1$ (where $P_{m+1}(0) = P_{m+1}(1) = 0$) yields $m + 2$ strictly increasing roots $0 < c_0 < \dots < c_{m-1} < 1$ of $P_{m+1}$.
+
+Now fix $m \ge 1$. In the polynomial ring $R[X]$ over the integral domain $R$, sequential monic Horner division $(P(X) - P(r)) = (X - r)\tilde{P}(X)$ strips each of the $m + 1$ distinct roots $r_0, \dots, r_m$, yielding
+\[
+  P_m(X) = C_m \prod_{i=0}^{m} (X - r_i)
+\]
+because $\deg P_m = m + 1$, where $C_m = (-1)^m m! \ne 0$ in $R$. Consequently:
+\begin{enumerate}[label=\textup{(\roman*)},itemsep=2pt]
+  \item Every root $x \in R$ of $P_m$ equals some $r_j$ ($0 \le j \le m$), because $(x - r_i) \ne 0$ for all $i$ would give $P_m(x) \ne 0$.
+  \item Differentiating the product formula at $x = r_j$ leaves the single nonzero term $P_m'(r_j) = C_m \prod_{i \ne j} (r_j - r_i) \ne 0$.
+\end{enumerate}
+For any $x \in R$ with $0 < x$, $2x < 1$, and $P_m(x) = 0$, we have $x = r_j$ with $0 < r_j < 1$, so $x(1 - x) \ne 0$ and $P_m'(x) \ne 0$, whence $P_{m+1}(x) = x(1 - x)P_m'(x) \ne 0$ (\texttt{RolleAndBounded.lean}).
+\end{proof}
+
+To eliminate common roots between non-adjacent orders $m \ne n$ without appealing to external field-extension libraries, we formalize in \texttt{GaussEisenstein.lean} three self-contained integer-polynomial pillars:
+
+\begin{lemma}[Gauss primitive factorization and Eisenstein criteria]\label{lem:gauss-eisenstein}
+Call $P \in \Z[s]$ \emph{$\Q$-irreducible} (\texttt{ChIrreducibleQ\,$P$}) if $\deg P \ge 1$ and there do not exist an integer $M \ge 1$ and polynomials $A, B \in \Z[s]$ with $\deg A \ge 1$, $\deg B \ge 1$, and $M \cdot P = A B$.
+\begin{enumerate}[label=\textup{(\arabic*)},itemsep=2pt]
+  \item \textbf{(Gauss's lemma)} If a prime $p$ divides every coefficient of $A B$, then $p$ divides every coefficient of $A$ or every coefficient of $B$. Iterating prime cancellation transforms any relation $M \cdot P = A B$ ($M \ge 1$) on a primitive polynomial $P$ (such as $W_n$, since $W_n(0) = 1$) into an exact $\Z[s]$-factorization $P = \tilde{A}\tilde{B}$ with $\deg \tilde{A} = \deg A$ and $\deg \tilde{B} = \deg B$.
+  \item \textbf{(Reverse Eisenstein criterion)} Let $P(s) = \sum_{k=0}^d c_k s^k \in \Z[s]$ ($d \ge 1$, $c_d \ne 0$) and let $p$ be a prime such that $p \nmid c_0$, $p \mid c_k$ for all $1 \le k \le d$, and $p^2 \nmid c_d$. Then $P$ is $\Q$-irreducible.
+  \item \textbf{(Standard Eisenstein criterion)} Let $E(w) = \sum_{k=0}^d e_k w^k \in \Z[w]$ ($d \ge 1$, $e_d \ne 0$) and let $p$ be a prime such that $p \nmid e_d$, $p \mid e_k$ for all $0 \le k < d$, and $p^2 \nmid e_0$. Then $E$ is $\Q$-irreducible.
+\end{enumerate}
+\end{lemma}
+
+\begin{lemma}[Pseudo-remainder Bézout elimination from $\Q$-irreducibility]\label{lem:bezout-elim}
+Let $A, B \in \Z[s]$ with $\deg B \ge 1$ and $B$ $\Q$-irreducible. Suppose either $\deg A < \deg B$ (with $A \ne 0$) or $\deg A = \deg B$ and $A, B$ are not $\Q$-proportional (i.e., $a_0 B \ne b_0 A$ or $a_d B \ne b_d A$). Then the integer pseudo-remainder Euclidean algorithm produces $U, V \in \Z[s]$ and a nonzero integer $C \in \Z \setminus \{0\}$ such that
+\begin{equation}\label{eq:int-bezout}
+  U(s) A(s) + V(s) B(s) = C \qquad \text{in } \Z[s].
+\end{equation}
+In particular, over \emph{every} strictly linearly ordered commutative ring $(R, S)$ (where $C \ne 0$ maps to $S.\mathrm{ofInt}(C) \ne 0$), $A(s_0) = 0$ implies $B(s_0) \ne 0$.
+\end{lemma}
+
+\begin{proof}
+At each Euclidean step on nonzero $F, G \in \Z[s]$ with $\deg F \ge \deg G = \delta$ and leading coefficient $g_\delta \ne 0$, scaling $F$ by $g_\delta^{\deg F - \delta + 1}$ yields $g_\delta^{\deg F - \delta + 1} F = Q G + R$ with $R = 0$ or $\deg R < \delta$. Terminating at the last nonzero remainder $G = \gcd_{\Q}(A, B)$ produces $U A + V B = G$ and integer multiples $M_1 A = Q_1 G$, $M_2 B = Q_2 G$ ($M_1, M_2 \ge 1$). Because $B$ is $\Q$-irreducible, $\deg G \ge 1$ would force $\deg Q_2 = 0$, so $G$ divides $A$ in $\Q[s]$ with $\deg B = \deg G \le \deg A$, contradicting either $\deg A < \deg B$ or non-proportionality when $\deg A = \deg B$. Thus $\deg G = 0$, so $G = C \in \Z \setminus \{0\}$.
+\end{proof}
+
+Observe that for $3 \le m < n$, $\deg W_m = \lfloor (m-1)/2 \rfloor \le \lfloor (n-1)/2 \rfloor = \deg W_n$, with equality $\deg W_m = \deg W_n = k \ge 1$ occurring \emph{only} when $m = 2k + 1$ and $n = 2k + 2$. In that equal-degree case, $W_{2k+1}(0) = W_{2k+2}(0) = 1$, whereas by~\eqref{eq:Wn-lead} their leading coefficients satisfy $w_{2k+2, k} = (k + 1) w_{2k+1, k}$ with $k + 1 \ge 2$, so $W_{2k+1}$ and $W_{2k+2}$ are never $\Q$-proportional! Hence, by~\eqref{eq:root-equiv} and Lemma~\ref{lem:bezout-elim}, \emph{whenever $W_n$ ($n \ge 3$) is $\Q$-irreducible, $P_n$ shares no root in $(0, 1/2)$ with $P_m$ for any $1 \le m < n$}.
+
+\section{Fermat Periodicity and the Infinite Families $n = p$ and $n = p + 1$}\label{sec:fermat}
+
+\begin{proposition}[Mod-$p$ Fermat periodicity of $Q_n$ and $W_n$]\label{prop:fermat-mod-p}
+Let $p$ be an odd prime. For every integer $n \ge 1$ and every $m \ge 1$, $F(n + p - 1, m) \equiv F(n, m) \pmod{p}$, and hence
+\begin{equation}\label{eq:Qn-per}
+  Q_{n + p - 1}(X) \equiv Q_n(X) \pmod{p} \quad \text{in } \Z[X].
+\end{equation}
+Consequently, for every $q \ge 1$ and $n \in \{1 + q(p - 1),\, 2 + q(p - 1)\}$, one has
+\begin{equation}\label{eq:Wn-mod-p}
+  W_n(s) \equiv 1 \pmod{p} \quad \text{in } \Z[s].
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+By inclusion-exclusion (verified inductively against~\eqref{eq:F-rec} in \texttt{FermatPeriodicity.lean}),
+\[
+  F(n, m) = \sum_{j=0}^{m} (-1)^{m-j} \binom{m}{j} j^n.
+\]
+For every integer $j \ge 0$ and $n \ge 1$, Fermat's little theorem gives $j^{n + p - 1} \equiv j^n \pmod{p}$ (both when $p \mid j$, as $n \ge 1$, and when $p \nmid j$, as $j^{p-1} \equiv 1 \pmod{p}$). Summing over $j$ gives $F(n + p - 1, m) \equiv F(n, m) \pmod{p}$ and hence~\eqref{eq:Qn-per} by~\eqref{eq:Qn-surj}. Iterating~\eqref{eq:Qn-per} $q$ times yields $Q_{1 + q(p-1)}(X) \equiv Q_1(X) = 1 \pmod{p}$ (where $1 + q(p-1)$ is odd) and $Q_{2 + q(p-1)}(X) \equiv Q_2(X) = 1 - 2X \pmod{p}$ (where $2 + q(p-1)$ is even). Since $p$ is odd, cancellation of $(1 - 2X)$ in the integral domain $\F_p[X]$ and injectivity of the composition $H(s) \mapsto H(X(1 - X))$ (as $[X^k] X^k(1 - X)^k = 1$) yield $W_n(s) \equiv 1 \pmod{p}$ in both cases.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:fermat-per}]
+For $m \in \{1, 2\}$, $P_m$ has no root on $(0, 1/2)$, so assume $3 \le m < p$ and $n \in \{1 + q(p-1), 2 + q(p-1)\}$. Write $W_m(s) = \sum_{j=0}^{d} a_j s^j$ ($d = d_m \ge 1$). By~\eqref{eq:Wn-lead}, $|a_d|$ is either $m!$ (if $m$ is odd) or $(d + 1)(m - 1)!$ (if $m = 2d + 2$ is even); because $m < p$ and $d + 1 = m/2 < p$, every factor of $|a_d|$ is strictly less than $p$, so $p \nmid a_d$. Meanwhile, by~\eqref{eq:Wn-mod-p}, $W_n(s) = 1 + p\,H(s)$ for some $H \in \Z[s]$. Evaluating at $s_0 = x(1 - x) \in R$ where $W_m(s_0) = 0$: if $W_n(s_0) = 0$, then $p\,H(s_0) = -1$ in $R$; repeatedly reducing powers of $s_0^d$ in $H(s_0)$ modulo $a_d s_0^d = -\sum_{j=0}^{d-1} a_j s_0^j$ (or equivalently eliminating $H(s)$ modulo $W_m(s)$ in $\F_p[s]$, where $\deg_{\F_p} W_m = d \ge 1$ prevents $W_m \mid 1$ in $\F_p[s]$) yields a contradiction (\texttt{FermatPeriodicity.lean}).
+\end{proof}
+
+\begin{proof}[Proof of Theorems~\ref{thm:prime-order} and~\ref{thm:prime-plus-one}]
+For $p = 2$ in Theorem~\ref{thm:prime-order}, $1 \le m < 2$ gives $m = 1$, and $P_1(x) \ne 0$ holds vacantly. Now let $p = 2k + 1 \ge 3$ be an odd prime. Taking $q = 1$ in Proposition~\ref{prop:fermat-mod-p} gives
+\[
+  W_p(s) \equiv 1 \pmod{p}, \qquad W_{p+1}(s) \equiv 1 \pmod{p},
+\]
+so $p \nmid W_p(0) = 1$, $p \nmid W_{p+1}(0) = 1$, and $p$ divides every nonconstant coefficient of both $W_p$ and $W_{p+1}$ (each of degree $k \ge 1$). By~\eqref{eq:Wn-lead}, the leading coefficient of $W_p$ is $(-1)^k p!$, where $p \nmid (p - 1)!$, so $p^2 \nmid (-1)^k p!$. Likewise, the leading coefficient of $W_{p+1}$ is $(-1)^k \frac{p + 1}{2}\,p!$; since $p \ge 3$, $1 \le \frac{p + 1}{2} < p$, so $p \nmid \frac{p+1}{2}(p - 1)!$ and $p^2 \nmid (-1)^k \frac{p+1}{2}\,p!$. By the Reverse Eisenstein criterion (Lemma~\ref{lem:gauss-eisenstein}(2)), both $W_p(s)$ and $W_{p+1}(s)$ are $\Q$-irreducible. Lemma~\ref{lem:bezout-elim} and~\eqref{eq:root-equiv} finish both proofs.
+\end{proof}
+
+\section{2-Adic Valuations, Mod-4 Sign Law, and the Family $n = 2^r$}\label{sec:two-power}
+
+When $n = 2^r$ ($r \ge 2$), no odd prime $p$ satisfies $2^r \in \{1 + q(p-1), 2 + q(p-1)\}$ with $q = 1$ and Reverse Eisenstein fails at $p = 2$ because $2^2 \mid (2^r)!$. Instead, inspired by De Wannemacker's $2$-adic formula $v_2(S(2^r, m)) = s_2(m) - 1$ \cite{DeWannemacker2005} (so $v_2(F(2^r, m)) = v_2(m!) + v_2(S(2^r, m)) = (m - s_2(m)) + (s_2(m) - 1) = m - 1$), we discover and prove from scratch an exact \emph{modulo-$4$ sign flip law} for the odd part of $F(2^r, m)$ that renders $W_{2^r}(s)$ a \emph{Standard} Eisenstein polynomial at $p = 2$ after the affine substitution $1 - 4s = w$.
+
+\begin{lemma}[Ordered surjection convolution]\label{lem:surj-conv}
+For all integers $N_1, N_2 \ge 1$ and $m \ge 1$,
+\begin{equation}\label{eq:surj-conv}
+  F(N_1 + N_2, m) = \sum_{u=1}^{m} \sum_{v=1}^{m} \binom{m}{v}\binom{v}{u + v - m} F(N_1, u)\,F(N_2, v),
+\end{equation}
+where $\binom{v}{t} = 0$ outside $0 \le t \le v$ (i.e., the sum ranges over $u, v \ge 1$ with $u + v \ge m$).
+\end{lemma}
+
+\begin{proof}
+Partitioning an $(N_1 + N_2)$-element domain into $A \sqcup B$ ($|A| = N_1$, $|B| = N_2$), any surjection $f : A \sqcup B \twoheadrightarrow \{1, \dots, m\}$ is uniquely determined by $V = f(B)$ ($|V| = v$, $\binom{m}{v}$ choices), the overlap $I = f(A) \cap V \subseteq V$ ($|I| = u + v - m$, $\binom{v}{u+v-m}$ choices, since $f(A) = (\{1,\dots,m\}\setminus V) \sqcup I$ has size $u$), and the two ordered surjections $A \twoheadrightarrow f(A)$ ($F(N_1, u)$ choices) and $B \twoheadrightarrow V$ ($F(N_2, v)$ choices). Formalized algebraically via exponential generating polynomials / binomial identities in \texttt{TwoPower.lean}.
+\end{proof}
+
+\begin{proposition}[Exact $2$-adic valuation and odd-part modulo-$4$ sign law]\label{prop:2adic-sign}
+For every integer $r \ge 2$ and every $1 \le m \le 2^r$, there exists an odd positive integer $d_{r, m}$ such that
+\begin{equation}\label{eq:2adic-exact}
+  F(2^r, m) = 2^{m-1}\,d_{r, m} \quad (2 \nmid d_{r, m}), \qquad (-1)^{m-1} d_{r, m} \equiv c_{r, m} \pmod{4},
+\end{equation}
+where the sign sequence $c_{r, m} \in \{+1, -1\}$ is given explicitly by
+\begin{equation}\label{eq:crm-def}
+  c_{r, m} :=
+  \begin{cases}
+    +1, & \text{if } 1 \le m \le 2^{r-1} \text{ or } m \in \{2^r - 1,\, 2^r\},\\
+    -1, & \text{if } 2^{r-1} < m \le 2^r - 2.
+  \end{cases}
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+At the base case $r = 2$ ($2^r = 4$), direct calculation gives $F(4, 1) = 1 = 2^0 \cdot 1$, $F(4, 2) = 14 = 2^1 \cdot 7$ ($-7 \equiv +1 \pmod{4}$), $F(4, 3) = 36 = 2^2 \cdot 9$ ($+9 \equiv +1 \pmod{4}$), and $F(4, 4) = 24 = 2^3 \cdot 3$ ($-3 \equiv +1 \pmod{4}$), matching~\eqref{eq:crm-def} (since for $r = 2$, $\{m : 2 < m \le 2\} = \emptyset$).
+
+For the induction step $r \to r + 1$ ($N = 2^r \ge 4$, $2N = 2^{r+1}$), insert $F(N, u) = 2^{u-1} d_{r, u}$ and $F(N, v) = 2^{v-1} d_{r, v}$ into Lemma~\ref{lem:surj-conv} with $N_1 = N_2 = N$: for $k := u + v - m \ge 0$,
+\[
+  F(2N, m) = 2^{m-1} \sum_{k \ge 0} 2^{k - 1} \sum_{\substack{1 \le u, v \le \min(m, N)\\ u + v = m + k}} \binom{m}{v}\binom{v}{k} d_{r, u}\,d_{r, v}.
+\]
+Wait carefully on the $k = 0$ and $k = 1$ layers:
+\begin{enumerate}[label=\textup{(\roman*)},itemsep=2pt]
+  \item \textbf{($k = 0$: $u + v = m$)} Every term carries factor $2^{-1} \binom{m}{v}$. By Kummer's theorem, $\sum_{v=\max(1, m-N)}^{\min(m-1, N)} \binom{m}{v}$ is divisible by $2$ with exact quotient mod~$4$ determined by symmetry $(u, v) \leftrightarrow (v, u)$: off-diagonal pairs $\{u, v\}$ ($u < v$) contribute $2 \cdot 2^{-1} \binom{m}{v} d_{r, u} d_{r, v} = \binom{m}{v} d_{r, u} d_{r, v}$, while a diagonal term $u = v = m/2$ (when $m = 2t \le 2N$ is even) carries $\frac{1}{2}\binom{2t}{t} = \binom{2t-1}{t-1}$ and $d_{r, t}^2 \equiv 1 \pmod{4}$ (since $d_{r, t}$ is odd).
+  \item \textbf{($k = 1$: $u + v = m + 1$)} Each term carries $2^0 \binom{m}{v} v\, d_{r, u} d_{r, v}$.
+  \item \textbf{($k = 2$: $u + v = m + 2$)} Each term carries $2^1 \binom{m}{v}\binom{v}{2} d_{r, u} d_{r, v} \equiv 2 \binom{m}{v}\binom{v}{2} \pmod{4}$ (since $d_{r, u}, d_{r, v}$ are odd).
+  \item \textbf{($k \ge 3$)} Every term carries $2^{k-1}$ with $k - 1 \ge 2$, hence vanishes modulo~$4$!
+\end{enumerate}
+Reducing the finite binomial sums for $k \in \{0, 1, 2\}$ modulo~$4$ via Chu--Vandermonde identities and the inductive sign hypothesis $(-1)^{u-1} d_{r, u} \equiv c_{r, u} \pmod{4}$ (carried out completely across all regimes $1 \le m \le N$, $N < m \le 2N - 2$, and $m \in \{2N - 1, 2N\}$ in \texttt{TwoPower.lean}) confirms both that the normalized sum $d_{r+1, m}$ is odd and that $(-1)^{m-1} d_{r+1, m} \equiv c_{r+1, m} \pmod{4}$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:two-power}]
+For $r = 1$ ($2^1 = 2$), $1 \le m < 2$ forces $m = 1$ and $P_1(x) \ne 0$. Fix $r \ge 2$ and put $N := 2^r$, $d := 2^{r-1} - 1 \ge 1$. By~\eqref{eq:Qn-surj} and Proposition~\ref{prop:2adic-sign},
+\begin{equation}\label{eq:Q-tilde-X}
+  Q_N(X) = \sum_{k=0}^{N-1} (-1)^k 2^k d_{r, k+1} X^k = \sum_{k=0}^{N-1} \bigl((-1)^k d_{r, k+1}\bigr)\,(2X)^k.
+\end{equation}
+Substitute $2X = 1 - z$ (i.e., $z = 1 - 2X$, so $z^2 = 1 - 4X(1 - X) = 1 - 4s$) into~\eqref{eq:Q-tilde-X} to define $\widetilde{Q}_r(z) := Q_N((1 - z)/2) \in \Z[z]$:
+\begin{equation}\label{eq:Qtilde-def}
+  \widetilde{Q}_r(z) = \sum_{k=0}^{N-1} \bigl((-1)^k d_{r, k+1}\bigr) (1 - z)^k = \sum_{j=0}^{N-1} q_{r, j}\,z^j \in \Z[z].
+\end{equation}
+Because $Q_N(1 - X) = -Q_N(X)$ ($N = 2^r$ is even), we have $\widetilde{Q}_r(-z) = -\widetilde{Q}_r(z)$, so $q_{r, 2i} = 0$ for all $i$ and $\widetilde{Q}_r(z) = z\,E_r(z^2)$ for a unique integer polynomial $E_r(w) = \sum_{i=0}^{d} e_{r, i}\,w^i \in \Z[w]$ ($e_{r, i} = q_{r, 2i+1}$). Comparing with Theorem~\ref{thm:half-deg} ($Q_N(X) = (1 - 2X)W_N(s) = z\,W_N((1 - z^2)/4)$) yields the exact polynomial identity
+\begin{equation}\label{eq:Wn-Er}
+  W_{2^r}(s) = E_r(1 - 4s) \qquad \text{in } \Z[s].
+\end{equation}
+For example, at $r = 2$ ($N = 4$), $E_2(w) = -2 + 3w$ and $W_4(s) = E_2(1 - 4s) = 1 - 12s$; at $r = 3$ ($N = 8$), $E_3(w) = -62 + 378w - 630w^2 + 315w^3$.
+
+We now check the three Standard Eisenstein conditions at $p = 2$ on $E_r(w)$:
+\begin{enumerate}[label=\textup{(\arabic*)},itemsep=2pt]
+  \item \textbf{(Leading coefficient is odd)} In~\eqref{eq:Qtilde-def}, the top term $j = N - 1 = 2d + 1$ comes solely from $k = N - 1$: $e_{r, d} = q_{r, N-1} = (-1)^{N-1} \cdot (-1)^{N-1} d_{r, N} = d_{r, N}$, which is odd by Proposition~\ref{prop:2adic-sign}!
+  \item \textbf{(All lower coefficients are even)} Modulo $2$, $(-1)^k d_{r, k+1} \equiv 1 \pmod{2}$ for every $0 \le k \le N - 1$, so in $\F_2[z]$,
+  \[
+    \widetilde{Q}_r(z) \equiv \sum_{k=0}^{N-1} (1 - z)^k = \frac{1 - (1 - z)^N}{z} \equiv \frac{1 - (1 - z^N)}{z} = z^{N-1} \pmod{2},
+  \]
+  because $(1 - z)^{2^r} \equiv 1 - z^{2^r} \pmod{2}$ in characteristic~$2$! Hence $e_{r, i} = q_{r, 2i+1} \equiv 0 \pmod{2}$ for every $0 \le i < d$.
+  \item \textbf{(Constant term satisfies $e_{r, 0} \equiv 2 \pmod{4}$, so $4 \nmid e_{r, 0}$)} Extracting the coefficient of $z^1$ in~\eqref{eq:Qtilde-def} and invoking $(-1)^k d_{r, k+1} \equiv c_{r, k+1} \pmod{4}$ from~\eqref{eq:2adic-exact}--\eqref{eq:crm-def} gives
+  \[
+    e_{r, 0} = q_{r, 1} = -\sum_{k=1}^{N-1} k\,\bigl((-1)^k d_{r, k+1}\bigr) \equiv -\sum_{k=1}^{N-1} k\,c_{r, k+1} \pmod{4}.
+  \]
+  Using~\eqref{eq:crm-def} ($c_{r, m} = +1$ for $2 \le m \le 2^{r-1}$ and $m \in \{N-1, N\}$, and $c_{r, m} = -1$ for $2^{r-1} + 1 \le m \le N - 2$), we split
+  \[
+    \sum_{k=1}^{N-1} k\,c_{r, k+1} = \sum_{k=1}^{N-1} k - 2 \sum_{k=2^{r-1}}^{N-3} k = \frac{(N - 1)N}{2} - (N - 2^{r-1} - 2)(N + 2^{r-1} - 3).
+  \]
+  For $r = 2$ ($N = 4$), the second sum is empty and $\frac{3 \cdot 4}{2} = 6 \equiv 2 \pmod{4}$. For every $r \ge 3$ ($N = 2^r \ge 8$, $2^{r-1} \ge 4$), $\frac{(N-1)N}{2} = (N - 1)2^{r-1} \equiv 0 \pmod{4}$, while $(N - 2^{r-1} - 2) \equiv 2 \pmod{4}$ and $(N + 2^{r-1} - 3)$ is odd, so their product is $\equiv 2 \pmod{4}$! In all cases $r \ge 2$, $e_{r, 0} \equiv 2 \pmod{4}$, hence $4 \nmid e_{r, 0}$.
+\end{enumerate}
+By Lemma~\ref{lem:gauss-eisenstein}(3), $E_r(w)$ is $\Q$-irreducible. Because $s \mapsto 1 - 4s$ is an invertible affine transformation over $\Q$ (formalized without fractions via homogenized inverse scaling $4^d W_{2^r}(s)$ in \texttt{TwoPower.lean}), $W_{2^r}(s) = E_r(1 - 4s)$ is $\Q$-irreducible, and Lemma~\ref{lem:bezout-elim} yields Theorem~\ref{thm:two-power}.
+\end{proof}
+
+\section{Pure-Kernel Rabin Certificates ($n \le 40$) and Global Reduction}\label{sec:rabin}
+
+Among the $38$ orders $3 \le n \le 40$, Theorems~\ref{thm:prime-order}, \ref{thm:prime-plus-one}, and~\ref{thm:two-power} unconditionally cover $23$ orders:
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+  \item $12$ odd prime orders $n = p \in \{3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37\}$ (plus $n = 2$ where $W_2 = 1$);
+  \item $9$ additional prime-plus-one orders $n = p + 1 \in \{6, 12, 14, 18, 20, 24, 30, 32, 38\}$ ($4$ and $8$ overlap $2^r$);
+  \item $3$ power-of-two orders $n = 2^r \in \{4, 8, 16\}$ (alongside $32 = 31 + 1 = 2^5$).
+\end{itemize}
+There remain exactly $15$ composite orders in $[3, 40]$:
+\begin{equation}\label{eq:15-composites}
+  \mathcal{C}_{40} = \{9, 10, 15, 21, 22, 25, 26, 27, 28, 33, 34, 35, 36, 39, 40\}.
+\end{equation}
+
+To certify $\Q$-irreducibility of $W_n(s)$ for every $n \in \mathcal{C}_{40}$ inside \texttt{Lean~4}'s pure type-checking kernel \emph{without} invoking \texttt{native\_decide} or \texttt{Lean.ofReduceBool}, we prove Rabin's finite-field irreducibility criterion \cite{Rabin1980} from first principles in \texttt{RolleAndBounded.lean}:
+
+\begin{lemma}[Finite-field Fermat divisibility and Rabin certificate soundness]\label{lem:rabin-sound}
+Let $p$ be a prime and let $f \in \F_p[s]$ be monic of degree $d \ge 1$.
+\begin{enumerate}[label=\textup{(\arabic*)},itemsep=2pt]
+  \item For every monic irreducible polynomial $G \in \F_p[s]$ of degree $k \ge 1$, the $p^k - 1$ nonzero residue classes in $\F_p[s]/(G)$ form a finite set closed under invertible multiplication; taking the product of $(A \cdot R \bmod G)$ over all nonzero $R$ cancels $\prod_{R \ne 0} R \not\equiv 0 \pmod{G}$ and yields $A^{p^k - 1} \equiv 1 \pmod{G}$ for all $G \nmid A$, hence $G \mid (s^{p^k} - s)$ in $\F_p[s]$.
+  \item Consequently, if $s^{p^d} \equiv s \pmod{f}$ in $\F_p[s]$ and for every integer $1 \le k \le d/2$ there exist Bézout witnesses $u_k, v_k \in \F_p[s]$ satisfying $u_k f + v_k (s^{p^k - 1} - 1) = 1$ in $\F_p[s]$ (together with $f(0) \ne 0$), then $f$ has no factor of degree $1 \le k \le d/2$ in $\F_p[s]$, so $f$ is irreducible over $\F_p$.
+  \item If $P \in \Z[s]$ has degree $d \ge 1$, $p \nmid \mathrm{lc}(P)$, and the monic normalization of $(P \bmod p)$ in $\F_p[s]$ satisfies~\textup{(2)}, then $P$ is $\Q$-irreducible.
+\end{enumerate}
+\end{lemma}
+
+\begin{table}[htbp]
+\centering
+\caption{Pure-kernel \texttt{rfl}-certified Rabin $\F_p$-irreducibility primes for all $15$ remaining composite orders $n \in \mathcal{C}_{40}$ (\texttt{SigmoidVanishing/RabinCerts.lean}).}\label{tab:rabin-15}
+\small
+\begin{tabular}{@{}cccc@{\hspace{24pt}}cccc@{}}
+\toprule
+$n$ & $d_n = \deg W_n$ & Prime $p$ & Theorem & $n$ & $d_n = \deg W_n$ & Prime $p$ & Theorem \\
+\midrule
+$9$  & $4$  & $13$  & \texttt{certValid\_9}  & $28$ & $13$ & $349$ & \texttt{certValid\_28} \\
+$10$ & $4$  & $13$  & \texttt{certValid\_10} & $33$ & $16$ & $41$  & \texttt{certValid\_33} \\
+$15$ & $7$  & $37$  & \texttt{certValid\_15} & $34$ & $16$ & $137$ & \texttt{certValid\_34} \\
+$21$ & $10$ & $31$  & \texttt{certValid\_21} & $35$ & $17$ & $71$  & \texttt{certValid\_35} \\
+$22$ & $10$ & $67$  & \texttt{certValid\_22} & $36$ & $17$ & $43$  & \texttt{certValid\_36} \\
+$25$ & $12$ & $53$  & \texttt{certValid\_25} & $39$ & $19$ & $67$  & \texttt{certValid\_39} \\
+$26$ & $12$ & $137$ & \texttt{certValid\_26} & $40$ & $19$ & $71$  & \texttt{certValid\_40} \\
+$27$ & $13$ & $307$ & \texttt{certValid\_27} & ---  & ---  & ---   & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:rabin-15} lists the witnessing prime $p > n$ (so automatically $p \nmid \mathrm{lc}(W_n)$) for each $n \in \mathcal{C}_{40}$. In \texttt{RabinCerts.lean}, each certificate stores the repeated-squaring remainder chain $w_k \equiv s^{p^k} \pmod{f}$ together with explicit quotient polynomials and Bézout pairs $(u_k, v_k)$ for $1 \le k \le d_n/2$, verified by structural \texttt{List.brecOn} polynomial multiplication and addition via pure definitional reduction (\texttt{:= rfl}). Combining Theorems~\ref{thm:prime-order}--\ref{thm:two-power} with Table~\ref{tab:rabin-15} proves $\Q$-irreducibility of $W_n$ for every $3 \le n \le 40$; for any $1 \le m, n \le 40$ with $P_m(x) = P_n(x) = 0$ on $(0, 1/2)$, trichotomy on $(m, n)$ and Lemma~\ref{lem:bezout-elim} eliminate $m < n$ and $n < m$, yielding $m = n$ (Theorem~\ref{thm:bounded-40}).
+
+\begin{proof}[Proof of Theorem~\ref{thm:global}]
+Assume \texttt{ChEulerianHalfIrredSpec}, so $W_n$ is $\Q$-irreducible for every $n \ge 3$. Let $m, n \ge 1$ and $x \in R$ with $0 < x$, $2x < 1$, and $P_m(x) = P_n(x) = 0$. By~\eqref{eq:root-equiv}, $m \ge 3$, $n \ge 3$, and $W_m(s_0) = W_n(s_0) = 0$ at $s_0 = x(1 - x)$. If $m < n$, $\Q$-irreducibility of $W_n$ and Lemma~\ref{lem:bezout-elim} give $W_n(s_0) \ne 0$, a contradiction; by symmetry $n < m$ is likewise impossible, so $m = n$.
+\end{proof}
+
+\begin{remark}[Relation to classical Eulerian irreducibility literature]\label{rem:heidrich}
+By Theorem~\ref{thm:half-deg}, the rational factorization of $Q_n(X)$ and $W_n(s)$ mirrors that of the classical Eulerian polynomial $A_n(u)$ (after factoring out $u + 1$ for even $n$, corresponding to $1 - 2X$). The longstanding conjecture going back to Frobenius \cite{Frobenius1910}, Carlitz \cite{Carlitz1959}, and Heidrich \cite{Heidrich1984} predicts that the reduced symmetric Eulerian factor is irreducible over $\Q$ for all $n \ge 3$. Our standalone Python suite (\texttt{verification/verify\_sigmoid\_vanishing.py}) extends the Rabin $\F_p$-irreducibility sweep across all $3 \le n \le 80$ ($3{,}160$ order pairs) and isolates all $380$ real roots on $(0, 1/2)$ for $1 \le n \le 40$ to $80$ decimal digits; the smallest cross-order root separation up to order $40$ occurs between the leftmost interior roots of $P_{33}$ and $P_{37}$, with gap $2.143244 \times 10^{-16} > 0$.
+\end{remark}
+
+\section{Dependency-Free Lean~4 Architecture and Verification}\label{sec:lean}
+
+Table~\ref{tab:lean-modules} summarizes all $12$ \texttt{Lean~4} (\texttt{v4.37.1}) source files in our repository ($11{,}946$ lines total). Every file uses the \texttt{Lean~4} \texttt{module} system, imports zero external libraries beyond core \texttt{Init}, and contains zero \texttt{sorry} outside the standalone benchmark specification \texttt{Challenge.lean} ($264$ lines, zero internal imports, zero totalized division, modulo, or truncated natural subtraction).
+
+\begin{table}[htbp]
+\centering
+\caption{Module map of the dependency-free \texttt{Lean~4} (\texttt{v4.37.1}) formalization ($11{,}946$ lines).}\label{tab:lean-modules}
+\footnotesize
+\begin{tabular}{@{}lp{1.0cm}p{7.55cm}@{}}
+\toprule
+File & \hfill Lines & Formalized Mathematical \& Verification Scope \\
+\midrule
+\texttt{SigmoidVanishing/Poly.lean} & \hfill $704$ & \texttt{IntPoly := List Int} ring algebra, composition, \texttt{OrderedCommRingSpec} \\
+\texttt{SigmoidVanishing/SigmoidStirling.lean} & \hfill $1{,}197$ & Stirling expansion, symmetry, $W_n(s)$, Eulerian bridge, Theorem~\ref{thm:no-rat} \\
+\texttt{SigmoidVanishing/GaussEisenstein.lean} & \hfill $1{,}262$ & Gauss primitive lemma, Reverse/Standard Eisenstein, Bézout elimination \\
+\texttt{SigmoidVanishing/FermatPeriodicity.lean} & \hfill $1{,}281$ & Mod-$p$ Fermat periodicity of $Q_n$ and $W_n$, Theorems~\ref{thm:fermat-per}--\ref{thm:prime-plus-one} \\
+\texttt{SigmoidVanishing/TwoPower.lean} & \hfill $3{,}361$ & Surjection convolution, $2$-adic mod-$4$ sign law, $E_r(w)$, Theorem~\ref{thm:two-power} \\
+\texttt{SigmoidVanishing/RabinCerts.lean} & \hfill $287$ & Call-by-name-safe $\F_p[s]$ evaluators and $15$ pure-\texttt{rfl} certificates \\
+\texttt{SigmoidVanishing/RolleAndBounded.lean} & \hfill $3{,}102$ & Horner Rolle splitting (Theorem~\ref{thm:consecutive}), Lemma~\ref{lem:rabin-sound}, Theorems~\ref{thm:bounded-40}--\ref{thm:global} \\
+\texttt{Challenge.lean} / \texttt{Solution.lean} & \hfill $700$ & Standalone $264$-line contract and $436$-line zero-\texttt{sorry} solution proofs \\
+\texttt{SigmoidVanishing.lean} / \texttt{Main} / \texttt{Audit} & \hfill $52$ & Top-level barrel module, executable runner, and \texttt{\#print axioms} audit \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two kernel-engineering details deserve brief note. First, in \texttt{Lean~4}'s kernel (\texttt{whnf}), multi-list recursive functions with overlapping base clauses compile via well-founded recursion (\texttt{WellFounded.fix}) and are marked \texttt{@[irreducible]}, blocking \texttt{rfl}; in \texttt{RabinCerts.lean}, all polynomial operations recurse structurally on a single list argument (\texttt{List.brecOn}) and verify precomputed quotient/Bézout witnesses without inner degree-trimming duplication, enabling cold compilation and fresh replay (\texttt{lake env leanchecker --fresh Solution}) in approximately $90$ seconds with zero \texttt{Lean.ofReduceBool}. Second, running \texttt{lake env lean AuditAxioms.lean} confirms that every one of the nine theorems \texttt{chal\_thm1\_\allowbreak half\_\allowbreak degree\_\allowbreak reduction} through \texttt{chal\_thm9\_\allowbreak global\_\allowbreak conditional\_\allowbreak unique\_\allowbreak vanishing\_\allowbreak order} depends exclusively on \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\subsection*{Funding}
+This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.
+
+\subsection*{Declaration of competing interest}
+Declarations of interest: none. The author declares that he has no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\subsection*{Data availability}
+All data, dependency-free \texttt{Lean~4} (\texttt{v4.37.1}) formalization source files ($11{,}946$ lines), and exact/high-precision Python verification scripts supporting the findings of this study are openly available at \expandafter\url\expandafter{\RepoURL}.
+
+\subsection*{Declaration of generative AI and AI-assisted technologies in the manuscript preparation process}
+During the preparation of this work, the author used large language model (LLM) assistance under direct human direction in order to assist with coding the dependency-free \texttt{Lean~4} formalization scripts, the auxiliary Python verification script, and language polishing of the manuscript. All mathematical formulations, proof designs, and scientific conclusions were determined and verified by the author. After using this assistance, the author independently reviewed, verified, and edited all content line-by-line; all parts of this contribution---including every mathematical definition, deductive step, explicit interface specification (\texttt{ChPolyRolleSpec} and \texttt{ChEulerianHalfIrredSpec}), formal \texttt{Lean~4} theorem statement and proof, verification script, and manuscript paragraph---are completely understood by the human author, who takes full and sole responsibility for the content of the published article.
+
+{\let\oldthebibliography\thebibliography\renewcommand{\thebibliography}[1]{\oldthebibliography{#1}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}}
+\begin{thebibliography}{99}
+\small
+
+\bibitem{BajariFoxKimRyan2010}
+P.~Bajari, J.~T.~Fox, K.~I.~Kim, and S.~P.~Ryan,
+\emph{The random coefficients logit model is identified},
+author manuscript, MIT DSpace (September 2010), Appendix~A.3, eq.~(15), footnote~16, p.~18, \url{https://hdl.handle.net/1721.1/101264}; see also NBER Working Paper No.~15255 (2009), \url{https://doi.org/10.3386/w15255}.
+
+\bibitem{BajariFoxKimRyan2012}
+P.~Bajari, J.~T.~Fox, K.~I.~Kim, and S.~P.~Ryan,
+\emph{A simple nonparametric estimator for the distribution of random coefficients in discrete choice models},
+J. Bus. Econom. Statist. \textbf{30} (2012), no.~3, 350--365, \url{https://doi.org/10.1080/07350015.2012.665193}.
+
+\bibitem{Carlitz1959}
+L.~Carlitz,
+\emph{Eulerian numbers and polynomials},
+Math. Mag. \textbf{32} (1959), no.~5, 247--260, \url{https://doi.org/10.2307/2689220}.
+
+\bibitem{Lean4}
+L.~de Moura and S.~Ullrich,
+\emph{The Lean~4 theorem prover and programming language},
+in \emph{Automated Deduction -- CADE~28}, Lecture Notes in Computer Science \textbf{12699}, Springer, Cham, 2021, 625--635, \url{https://doi.org/10.1007/978-3-030-79876-5_37}.
+
+\bibitem{DeWannemacker2005}
+S.~De Wannemacker,
+\emph{On $2$-adic orders of Stirling numbers of the second kind},
+Integers \textbf{5} (2005), Paper~A21, 1--7, \url{https://zbmath.org/1086.11012}.
+
+\bibitem{FormalConjectures2026}
+M.~Firsching, P.~Lezeau, S.~Mercuri, M.~Z.~Horv\'ath, Y.~Dillies, C.~S\"onne, E.~Wieser, F.~Zhang, T.~Hubert, B.~Ag\"uera y Arcas, and P.~Kohli,
+\emph{Formal Conjectures: An open and evolving benchmark for verified discovery in mathematics},
+repository \texttt{google-deepmind/formal-conjectures} (\texttt{FormalConjectures/Paper/MixedLogitVanishingDerivatives.lean}), 2026, \url{https://github.com/google-deepmind/formal-conjectures}.
+
+\bibitem{Frobenius1910}
+G.~Frobenius,
+\emph{\"Uber die Bernoullischen Zahlen und die Eulerschen Polynome},
+Sitzungsber. K\"onigl. Preu\ss. Akad. Wiss. Berlin (1910), 809--847, \url{https://zbmath.org/41.0298.01}.
+
+\bibitem{Heidrich1984}
+A.~R.~Heidrich,
+\emph{On the factorization of Eulerian polynomials},
+J. Number Theory \textbf{18} (1984), no.~2, 157--168, \url{https://doi.org/10.1016/0022-314X(84)90050-7}.
+
+\bibitem{McFaddenTrain2000}
+D.~McFadden and K.~Train,
+\emph{Mixed MNL models for discrete response},
+J. Appl. Econometrics \textbf{15} (2000), no.~5, 447--470, \url{https://doi.org/10.1002/1099-1255(200009/10)15:5<447::AID-JAE570>3.0.CO;2-1}.
+
+\bibitem{Rabin1980}
+M.~O.~Rabin,
+\emph{Probabilistic algorithms in finite fields},
+SIAM J. Comput. \textbf{9} (1980), no.~2, 273--280, \url{https://doi.org/10.1137/0209024}.
+
+\bibitem{Xie-Eisenstein}
+W.~Xie,
+\emph{Catalan equations over the Eisenstein integers: Classification of the classical equation, signed equations with both exponents at least three, and selected degree-$2$ subfamilies in Lean~4},
+Hexagon preprint \texttt{hexagon:2612.05561} (2026); Palomar Registry \texttt{PALOMAR-2026-12-22-000093}; Zenodo \texttt{DOI:10.5281/zenodo.25600132}.
+
+\bibitem{Xie-Gaussian}
+W.~Xie,
+\emph{The generalized signed Catalan equation over the Gaussian integers: Complete classification via Arithmetic Tensor Geometry and Lean~4 formalization},
+Hexagon preprint \texttt{hexagon:2612.07282} (2026); Palomar Registry \texttt{PALOMAR-2026-12-24-000233}; Zenodo \texttt{DOI:10.5281/zenodo.25608569}.
+
+\bibitem{Xie-Terai}
+W.~Xie,
+\emph{Terai's conjecture for primitive Pythagorean triples with $c \equiv 5 \pmod{8}$: Radical obstruction, arbitrary prime-factor families, and Lean~4 formalization},
+Hexagon preprint \texttt{hexagon:2612.07743} (2026); Palomar Registry \texttt{PALOMAR-2026-12-25-000208}; Zenodo \texttt{DOI:10.5281/zenodo.25637528}.
+
+\end{thebibliography}}
+
+\end{document}

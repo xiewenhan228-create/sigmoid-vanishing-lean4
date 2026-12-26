@@ -1,0 +1,18 @@
+name = "SigmoidVanishing"
+version = "1.0.0"
+defaultTargets = ["SigmoidVanishing", "Challenge", "Solution", "sigmoidvanishing"]
+
+[[lean_lib]]
+name = "SigmoidVanishing"
+
+[[lean_lib]]
+name = "Challenge"
+roots = ["Challenge"]
+
+[[lean_lib]]
+name = "Solution"
+roots = ["Solution"]
+
+[[lean_exe]]
+name = "sigmoidvanishing"
+root = "Main"

@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this Lean 4 formalization or mathematical proof suite, please cite it as below."
+type: software
+title: "Vanishing Derivatives of Mixed-Logit Shares and Sigmoid Polynomials: Infinite Families, Bounded Resolution, Eulerian Irreducibility Reduction, and Lean 4 Formalization"
+version: 1.0.0
+date-released: 2026-12-26
+license: MIT
+repository-code: "https://github.com/xiewenhan228-create/sigmoid-vanishing-lean4"
+authors:
+  - family-names: "Xie"
+    given-names: "Wenhan"
+    email: "xiewenhan228@gmail.com"
+    orcid: "https://orcid.org/0009-0003-1037-3361"
+    affiliation: "Independent Researcher, Langfang, Hebei 065600, China"
+keywords:
+  - "mixed-logit identification"
+  - "sigmoid derivative polynomials"
+  - "Eulerian polynomials"
+  - "Stirling numbers of the second kind"
+  - "Eisenstein irreducibility criterion"
+  - "Lean 4 formalization"
